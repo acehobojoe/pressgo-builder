@@ -374,6 +374,45 @@ class PressGo_Style_Utils {
 		);
 	}
 
+
+	/**
+	 * Darken a brand color until small text set in it is readable on a light
+	 * background.
+	 *
+	 * Brand accents (ambers, yellows, light greens, oranges) commonly measure
+	 * 2.0-2.7:1 against white. That looks fine on a 42px headline and fails
+	 * outright on the 13px uppercase eyebrows, price labels and card meta they
+	 * get used on, which is most of the small type on a generated page. Hue and
+	 * saturation are preserved so the result still reads as the brand; only
+	 * lightness moves, and only as far as it has to.
+	 *
+	 * @param string $hex Brand color.
+	 * @param string $bg  Background it will sit on. Default white.
+	 * @param float  $min Target ratio. WCAG AA is 4.5 for normal text, 3 for
+	 *                    text 24px+ or 18.66px+ bold.
+	 * @return string Hex that meets $min, or the ink color if the hue cannot.
+	 */
+	public static function readable_on_light( $hex, $bg = '#ffffff', $min = 4.5 ) {
+		if ( ! self::is_hex( $hex ) || ! self::is_hex( $bg ) ) {
+			return $hex;
+		}
+		if ( self::contrast_ratio( $hex, $bg ) >= $min ) {
+			return $hex;
+		}
+		$hsl = self::hex_to_hsl( $hex );
+		$l   = $hsl['l'];
+		for ( $i = 0; $i < 24 && $l > 0.02; $i++ ) {
+			$l        -= 0.04;
+			$candidate = self::hsl_to_hex( $hsl['h'], $hsl['s'], max( $l, 0 ) );
+			if ( self::contrast_ratio( $candidate, $bg ) >= $min ) {
+				return $candidate;
+			}
+		}
+		// Nothing in this hue clears the bar: ship readable ink rather than
+		// on-brand text nobody can read.
+		return self::card_text();
+	}
+
 	/**
 	 * Standard section header (eyebrow + headline + optional subheadline).
 	 *
@@ -386,7 +425,9 @@ class PressGo_Style_Utils {
 		$c        = $cfg['colors'];
 		$elements = array();
 
-		$eyebrow_color  = $dark ? 'rgba(255,255,255,0.5)' : $c['primary'];
+		// The eyebrow is 13px uppercase: small text, so the brand color has to
+		// clear AA on the light section behind it before it can be used.
+		$eyebrow_color  = $dark ? 'rgba(255,255,255,0.5)' : self::readable_on_light( $c['primary'] );
 		$headline_color = $dark ? $c['white'] : self::card_text();
 		$sub_color      = $dark ? 'rgba(255,255,255,0.7)' : self::card_text_muted();
 
