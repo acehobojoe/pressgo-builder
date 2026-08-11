@@ -4,7 +4,7 @@ Tags: elementor, ai page builder, landing page, website builder, ai website buil
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.6.0
+Stable tag: 2.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -195,6 +195,10 @@ On a PressGo account key you don't pick a model. The agent runs on current Claud
 8. Chat-driven live editing — connect Claude, ChatGPT, Cursor, or any MCP client and watch sections appear in Elementor in real time, no reload
 
 == Changelog ==
+
+= 2.6.1 =
+* Out-of-builds screen now offers your next tier up (Max for Pro users, Ultra for Max) instead of a plan you already have
+* Usage meter shows "resets in N days" for the weekly window instead of a huge hour count
 
 = 2.6.0 =
 * Weekly build allowance: free builds now reset weekly (Monday) instead of daily, so what you have is clearer and lasts the week

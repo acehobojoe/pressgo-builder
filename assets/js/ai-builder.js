@@ -396,6 +396,9 @@
 	function fmtReset(secs) {
 		if (secs <= 0) return 'resetting…';
 		var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60);
+		// Weekly window (2026-08-11): beyond 48h, "resets in 128h 20m" reads
+		// like a countdown to nothing — say days.
+		if (h >= 48) { var d = Math.round(h / 24); return 'resets in ' + d + ' days'; }
 		return 'resets in ' + (h > 0 ? h + 'h ' + m + 'm' : (m > 0 ? m + 'm' : '<1m'));
 	}
 	function fmtDate(iso) {
@@ -1591,20 +1594,32 @@
 							? 'You’re out of builds this week, mid-way through ' + pageName + '.'
 							: 'You’re out of builds this week.';
 						wall.appendChild(lead);
+						// Tier-aware upsell: a capped PAID user should see the next
+						// rung up, never "Get Pro" they already own. Ultra (and
+						// unknown) caps get no sub CTA — the pack is the answer.
+						var planNow = String(w.plan || 'free_tier');
+						var nextTier = null;
+						if (planNow === 'free_tier') nextTier = { plan: 'pro', label: 'Pro', price: w.proPriceUsd || 25, blurb: 'refills your builds now and includes a hosted site the AI runs for you' };
+						else if (planNow === 'pro' || planNow === 'plus') nextTier = { plan: 'max', label: 'Max', price: 59, blurb: 'is built for volume weeks like this one' };
+						else if (planNow === 'max' || planNow === 'agency') nextTier = { plan: 'ultra', label: 'Ultra', price: 149, blurb: 'effectively removes the weekly ceiling' };
 						var proLine = document.createElement('div');
 						proLine.style.cssText = 'margin-top:6px;';
 						var resetDays = w.resetsInSec ? Math.max(1, Math.ceil(w.resetsInSec / 86400)) : 0;
-						proLine.textContent = 'Pro ($' + (w.proPriceUsd || 25) + '/mo) refills your builds now and includes a hosted site the AI runs for you.'
-							+ (resetDays ? ' Or your free builds reset in ' + resetDays + ' day' + (resetDays === 1 ? '' : 's') + '.' : '');
+						proLine.textContent = (nextTier
+							? nextTier.label + ' ($' + nextTier.price + '/mo) ' + nextTier.blurb + '.'
+							: 'A build pack tops you up right now.')
+							+ (resetDays ? ' Or your builds reset in ' + resetDays + ' day' + (resetDays === 1 ? '' : 's') + '.' : '');
 						wall.appendChild(proLine);
 						var creditActions = document.createElement('div');
 						creditActions.className = 'pg-error-actions';
-						var proBtn = document.createElement('button');
-						proBtn.type = 'button';
-						proBtn.className = 'pg-error-btn is-primary';
-						proBtn.textContent = pageName ? 'Finish ' + pageName + ' now, get Pro' : 'Get Pro';
-						proBtn.addEventListener('click', function () { startPlanCheckout('pro', proBtn, 'month'); });
-						creditActions.appendChild(proBtn);
+						if (nextTier) {
+							var proBtn = document.createElement('button');
+							proBtn.type = 'button';
+							proBtn.className = 'pg-error-btn is-primary';
+							proBtn.textContent = pageName ? 'Finish ' + pageName + ' now, get ' + nextTier.label : 'Get ' + nextTier.label;
+							proBtn.addEventListener('click', function () { startPlanCheckout(nextTier.plan, proBtn, 'month'); });
+							creditActions.appendChild(proBtn);
+						}
 						var packBtn = document.createElement('button');
 						packBtn.type = 'button';
 						packBtn.className = 'pg-error-btn';
