@@ -191,6 +191,7 @@ class PressGo_AI_Builder {
 		add_action( 'wp_ajax_pressgo_ai_freeform',     array( $this, 'ajax_freeform' ) );
 		add_action( 'wp_ajax_pressgo_ai_usage',        array( $this, 'ajax_usage' ) );
 		add_action( 'wp_ajax_pressgo_ai_subscribe',    array( $this, 'ajax_subscribe' ) );
+		add_action( 'wp_ajax_pressgo_ai_buy_pack',     array( $this, 'ajax_buy_pack' ) );
 		add_action( 'wp_ajax_pressgo_ai_cancel',       array( $this, 'ajax_cancel' ) );
 		add_action( 'wp_ajax_pressgo_ai_billing',      array( $this, 'ajax_billing_portal' ) );
 		add_action( 'wp_ajax_pressgo_ai_transcribe',   array( $this, 'ajax_transcribe' ) );
@@ -7248,6 +7249,26 @@ class PressGo_AI_Builder {
 		wp_send_json_error( 'Could not start checkout — try pressgo.app/dashboard.', 502 );
 	}
 
+	/**
+	 * One-click $15 build pack from the credit wall. Key-authed server-side
+	 * (X-PressGo-Key), so users with no dashboard password can pay without
+	 * ever seeing a login form. Mirrors ajax_subscribe.
+	 */
+	public function ajax_buy_pack() {
+		$this->check_auth();
+		$pg = (string) get_option( 'pressgo_account_key', '' );
+		if ( '' === $pg ) { wp_send_json_error( 'No PressGo API key configured.', 400 ); }
+		$base = (string) apply_filters( 'pressgo_api_base', 'https://pressgo.app' );
+		$r = wp_remote_post( $base . '/api/plugin/buy-pack', array(
+			'timeout' => 20,
+			'headers' => array( 'content-type' => 'application/json', 'X-PressGo-Key' => $pg ),
+			'body'    => wp_json_encode( array( 'source' => 'plugin_wall' ) ),
+		) );
+		$j = json_decode( wp_remote_retrieve_body( $r ), true );
+		if ( is_array( $j ) && ! empty( $j['url'] ) ) { wp_send_json_success( array( 'url' => $j['url'] ) ); }
+		wp_send_json_error( 'Could not start checkout. Try pressgo.app/dashboard.', 502 );
+	}
+
 	/** Cancel this site's PressGo subscription at period end. */
 	public function ajax_cancel() {
 		$this->check_auth();
@@ -7554,6 +7575,23 @@ class PressGo_AI_Builder {
 		} else {
 			$mode = 'new';
 		}
+
+		// Foreign-layout PRECHECK (2026-08-11): a page with a rendered Elementor
+		// tree that PressGo never built can neither be patched (no stored config
+		// to merge onto) nor fully rebuilt (the overwrite guard refuses it after
+		// the model call). Until now the user paid the full generation wait just
+		// to hear "no". Answer INSTANTLY instead, before any API call, with the
+		// one-click way forward. Freeform (Nova) pages keep the normal flow.
+		$is_foreign_precheck = ( ! $stored_config && ! empty( $elementor_raw ) && ! get_post_meta( $post_id, self::META_FREEFORM, true ) );
+		if ( $is_foreign_precheck ) {
+			$pre_msg = "This page has a custom layout I didn't build, so chat edits here would risk rewriting the whole page and losing your work. The safe path: I make a draft copy and build on that, your original stays untouched. This check used no builds.";
+			$history[] = array( 'role' => 'assistant', 'content' => $pre_msg );
+			update_post_meta( $post_id, self::META_AI_CHAT, $history );
+			$emit( 'foreign_layout', array( 'message' => $pre_msg, 'post_id' => $post_id ) );
+			$emit( 'done', array() );
+			exit;
+		}
+
 		$wire_messages = $this->sanitize_for_anthropic( $history );
 
 		// Import every attached image into the WP media library (parented to this

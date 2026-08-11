@@ -4,7 +4,7 @@ Tags: elementor, ai page builder, landing page, website builder, ai website buil
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.12
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -195,6 +195,12 @@ On a PressGo account key you don't pick a model. The agent runs on current Claud
 8. Chat-driven live editing — connect Claude, ChatGPT, Cursor, or any MCP client and watch sections appear in Elementor in real time, no reload
 
 == Changelog ==
+
+= 2.6.0 =
+* Weekly build allowance: free builds now reset weekly (Monday) instead of daily, so what you have is clearer and lasts the week
+* Out-of-builds screen: when you run out mid-page, one click gets Pro or a $15 build pack right inside the plugin, no dashboard login needed
+* Faster answers on imported pages: pages PressGo didn't build are detected instantly and you get a one-click "Build on a copy" instead of a long wait
+* Clearer messaging on what resets when
 
 = 2.5.12 =
 * **Renamed: "MCP Server" is now "Connect & license".** Same place in the PressGo menu, clearer name. Your bookmarks and existing links keep working.

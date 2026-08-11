@@ -440,6 +440,23 @@
 			})
 			.catch(function () { btn.disabled = false; btn.textContent = label; });
 	}
+	// One-click $15 build pack — key-authed server-side, so accounts with no
+	// dashboard password can pay without ever seeing a login form. The wall's
+	// second CTA next to Pro.
+	function startPackCheckout(btn) {
+		var label = btn.textContent;
+		btn.disabled = true; btn.textContent = 'Opening checkout…';
+		var fd = new FormData();
+		fd.append('action', 'pressgo_ai_buy_pack');
+		fd.append('nonce', cfg.nonce);
+		fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
+			.then(function (r) { return r.json(); })
+			.then(function (j) {
+				btn.disabled = false; btn.textContent = label;
+				if (j && j.success && j.data && j.data.url) window.open(j.data.url, '_blank');
+			})
+			.catch(function () { btn.disabled = false; btn.textContent = label; });
+	}
 	// Explicit error state for the account panel in the plans popup, so a
 	// failed allowance call shows a retry instead of silently blanking out.
 	function renderUsageError() {
@@ -1516,6 +1533,44 @@
 					}
 					resetAssistantBubble();
 					break;
+				case 'foreign_layout':
+					// Precheck verdict (2026-08-11): this page has a layout PressGo
+					// didn't build, so chat edits would clobber it. The server
+					// answered instantly (no builds used); offer the one-click
+					// safe path — duplicate as a draft and build on the copy.
+					dismissTypingOnce();
+					resetAssistantBubble();
+					var flMsg = el('pg-msg pg-msg-assistant');
+					flMsg.textContent = evt.message || 'This page has a custom layout I didn\'t build. Duplicate it as a draft and I\'ll build on the copy.';
+					append(flMsg);
+					var flRow = document.createElement('div');
+					flRow.className = 'pg-error-actions';
+					var dupBtn = document.createElement('button');
+					dupBtn.type = 'button';
+					dupBtn.className = 'pg-error-btn is-primary';
+					dupBtn.textContent = 'Build on a copy of this page';
+					dupBtn.addEventListener('click', function () {
+						dupBtn.disabled = true; dupBtn.textContent = 'Creating the copy…';
+						var dfd = new FormData();
+						dfd.append('action', 'pressgo_ai_duplicate');
+						dfd.append('nonce', cfg.nonce);
+						dfd.append('post_id', cfg.postId);
+						fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: dfd })
+							.then(function (r) { return r.json(); })
+							.then(function (j) {
+								if (j && j.success && j.data && j.data.post_id) {
+									window.location.href = (cfg.builderBase || 'admin.php?page=pressgo-ai-builder') + '&action=edit&post_id=' + j.data.post_id;
+								} else {
+									dupBtn.disabled = false; dupBtn.textContent = 'Build on a copy of this page';
+								}
+							})
+							.catch(function () { dupBtn.disabled = false; dupBtn.textContent = 'Build on a copy of this page'; });
+					});
+					flRow.appendChild(dupBtn);
+					var flWrap = el('pg-msg');
+					flWrap.appendChild(flRow);
+					append(flWrap);
+					break;
 				case 'error':
 					dismissTypingOnce();
 					resetAssistantBubble();
@@ -1525,32 +1580,37 @@
 					// endpoint as the plans popup), not a web login wall most users
 					// can't pass. The $15 credit pack stays as a small secondary.
 					if (evt.code === 'INSUFFICIENT_CREDITS') {
+						// THE WALL (2026-08-11): the highest-intent moment in the
+						// product. Names the page mid-build, both CTAs are one-click
+						// and key-authed — no login form can appear on this path.
 						var wall = el('pg-msg-error');
-						var buildsN = (cfg.review && cfg.review.builds) || 0;
+						var w = evt.wall || {};
+						var pageName = (cfg.page && cfg.page.title) ? cfg.page.title : '';
 						var lead = document.createElement('div');
-						lead.textContent = buildsN > 0
-							? 'You’re ' + buildsN + ' page' + (buildsN === 1 ? '' : 's') + ' into this site and out of builds for now.'
-							: 'You’re out of builds for now.';
+						lead.textContent = pageName
+							? 'You’re out of builds this week, mid-way through ' + pageName + '.'
+							: 'You’re out of builds this week.';
 						wall.appendChild(lead);
 						var proLine = document.createElement('div');
 						proLine.style.cssText = 'margin-top:6px;';
-						proLine.textContent = 'Pro ($25/mo) refills your builds and includes a hosted site the AI builds for you.';
+						var resetDays = w.resetsInSec ? Math.max(1, Math.ceil(w.resetsInSec / 86400)) : 0;
+						proLine.textContent = 'Pro ($' + (w.proPriceUsd || 25) + '/mo) refills your builds now and includes a hosted site the AI runs for you.'
+							+ (resetDays ? ' Or your free builds reset in ' + resetDays + ' day' + (resetDays === 1 ? '' : 's') + '.' : '');
 						wall.appendChild(proLine);
 						var creditActions = document.createElement('div');
 						creditActions.className = 'pg-error-actions';
 						var proBtn = document.createElement('button');
 						proBtn.type = 'button';
 						proBtn.className = 'pg-error-btn is-primary';
-						proBtn.textContent = 'Get Pro';
+						proBtn.textContent = pageName ? 'Finish ' + pageName + ' now, get Pro' : 'Get Pro';
 						proBtn.addEventListener('click', function () { startPlanCheckout('pro', proBtn, 'month'); });
 						creditActions.appendChild(proBtn);
-						var pack = document.createElement('a');
-						pack.href = 'https://pressgo.app/dashboard?buy=credits';
-						pack.target = '_blank';
-						pack.rel = 'noopener';
-						pack.className = 'pg-error-btn';
-						pack.textContent = '$15 credit pack';
-						creditActions.appendChild(pack);
+						var packBtn = document.createElement('button');
+						packBtn.type = 'button';
+						packBtn.className = 'pg-error-btn';
+						packBtn.textContent = '$' + (w.packPriceUsd || 15) + ' pack, ' + (w.packBuilds || 75) + ' builds';
+						packBtn.addEventListener('click', function () { startPackCheckout(packBtn); });
+						creditActions.appendChild(packBtn);
 						wall.appendChild(creditActions);
 						append(wall);
 						break;
