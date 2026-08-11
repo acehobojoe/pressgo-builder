@@ -2293,7 +2293,14 @@ class PressGo_Renderer_Gutenberg {
 		$css .= '.pg-gb-hero .pg-gb-sub{font-size:19px;max-width:680px}';
 		$css .= '.pg-gb-hero-default .pg-gb-sub,.pg-gb-hero-gradient .pg-gb-sub,.pg-gb-hero-minimal .pg-gb-sub,.pg-gb-hero-mesh .pg-gb-sub,.pg-gb-hero-video .pg-gb-sub,.pg-gb-cover .pg-gb-sub{margin-left:auto;margin-right:auto}';
 		$css .= '.pg-gb-grad-text{background:linear-gradient(100deg,' . self::mix( $c['primary'], '#FFFFFF', 0.55 ) . ',' . $c['primary'] . ');-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:' . $c['primary'] . '}';
-		$css .= '.pg-gb-eyebrow{font-size:13px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:' . $c['primary'] . ';margin-bottom:14px}';
+		// Small uppercase type in the raw brand color is where contrast dies: an
+		// amber or light-green primary sits around 2:1 on a light band, fine on a
+		// 42px headline and unreadable at 13px. Same hue, darkened only as far as
+		// AA needs. Guarded so this renderer never hard-depends on that class.
+		$c_small = class_exists( 'PressGo_Style_Utils' )
+			? PressGo_Style_Utils::readable_on_light( $c['primary'] )
+			: $c['primary'];
+		$css .= '.pg-gb-eyebrow{font-size:13px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:' . $c_small . ';margin-bottom:14px}';
 		$css .= '.pg-gb-dark .pg-gb-eyebrow{color:rgba(255,255,255,0.55)}';
 		$css .= '.pg-gb-trust{font-size:14px;opacity:0.75;margin-top:14px}';
 		$css .= '.pg-gb-meta-line{font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase}';
@@ -2398,7 +2405,7 @@ class PressGo_Renderer_Gutenberg {
 		$css .= '.pg-gb-sched-row p{margin-bottom:6px}';
 		$css .= '.pg-gb-sched-time{min-width:110px;font-family:"' . $hf . '",sans-serif;font-weight:700;color:' . $c['primary'] . ';margin:0}';
 		$css .= '.pg-gb-sched-title{font-size:18px}';
-		$css .= '.pg-gb-sched-day{margin-top:36px;font-size:18px;letter-spacing:0.04em;text-transform:uppercase;color:' . $c['primary'] . '}';
+		$css .= '.pg-gb-sched-day{margin-top:36px;font-size:18px;letter-spacing:0.04em;text-transform:uppercase;color:' . $c_small . '}';
 		$css .= '.pg-gb-time-card .pg-gb-stat-value{font-size:30px}';
 
 		// Testimonials.
@@ -2435,7 +2442,7 @@ class PressGo_Renderer_Gutenberg {
 		$css .= '.pg-gb-plan-feat li{font-size:15px;padding:5px 0 5px 30px}';
 		$css .= '.pg-gb-plan-cta{width:100%}.pg-gb-plan-cta .wp-block-button{width:100%}.pg-gb-plan-cta .wp-block-button__link{width:100%;text-align:center;box-sizing:border-box;display:block}';
 		$css .= '.pg-gb-plan-hi{border:2px solid ' . $c['primary'] . ';box-shadow:0 18px 48px -12px rgba(0,0,0,0.18)}';
-		$css .= '.pg-gb-price-cat{margin:36px 0 8px;font-size:18px;letter-spacing:0.06em;text-transform:uppercase;color:' . $c['primary'] . '}';
+		$css .= '.pg-gb-price-cat{margin:36px 0 8px;font-size:18px;letter-spacing:0.06em;text-transform:uppercase;color:' . $c_small . '}';
 		$css .= '.pg-gb-price-list{margin:0}';
 		$css .= '.pg-gb-price-list table{width:100%;border-collapse:collapse;border:none}';
 		$css .= '.pg-gb-price-list td{border:none;border-bottom:1px solid ' . $c['border'] . ';padding:16px 8px;vertical-align:top;font-size:16px}';
