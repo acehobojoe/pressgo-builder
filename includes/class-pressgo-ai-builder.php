@@ -7781,7 +7781,12 @@ class PressGo_AI_Builder {
 		), $emit, $progressive ? $progress_cb : null );
 
 		if ( ! empty( $result['error'] ) ) {
-			$emit( 'error', array( 'message' => $result['error'] ) );
+			$emit( 'error', array(
+				'message' => $result['error'],
+				'code'    => isset( $result['error_code'] ) ? $result['error_code'] : null,
+				'wall'    => isset( $result['error_wall'] ) ? $result['error_wall'] : null,
+				'actions' => isset( $result['error_actions'] ) ? $result['error_actions'] : null,
+			) );
 			// A progressive build that errored AFTER rendering partials but before
 			// the authoritative tool_use leaves a half-built page that was already
 			// charged at plan time — reverse the charge so the user isn't billed.
@@ -8412,6 +8417,13 @@ class PressGo_AI_Builder {
 							if ( $progress_cb ) $progress_cb( 'section', $evt );
 						} elseif ( $t === 'error' ) {
 							$out['error'] = $evt['message'] ?? ( $evt['error'] ?? 'chat error' );
+							// Preserve the structured wall fields (2026-08-11): the relay
+							// used to collapse errors to a bare message, so the credit
+							// wall lost its code + payload and rendered as a generic
+							// error with no checkout buttons.
+							$out['error_code']    = isset( $evt['code'] ) ? (string) $evt['code'] : null;
+							$out['error_wall']    = isset( $evt['wall'] ) && is_array( $evt['wall'] ) ? $evt['wall'] : null;
+							$out['error_actions'] = isset( $evt['actions'] ) && is_array( $evt['actions'] ) ? $evt['actions'] : null;
 						} elseif ( $t === 'done' ) {
 							// Surface upstream max_tokens cutoff so we can warn the
 							// user the page may be incomplete. Everything else in
